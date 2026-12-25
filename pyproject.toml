@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lisaba-llm"
+version = "0.1.0"
+description = "Provider-agnostic LLM service: chat, streaming and embeddings over OpenAI-compatible APIs and Anthropic, with retry and error classification"
+authors = [
+  { name = "Kionowo", email = "support@lisaba.dev" }
+]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+readme = "README.md"
+# 3.12 to 3.14, each tested by the CI.
+requires-python = ">=3.12,<3.15"
+keywords = ["llm", "openai", "anthropic", "embeddings", "streaming"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# What the code imports, and nothing of Lisaba's.
+dependencies = [
+  # LLMService reads .env, .env.local and .env.local-llm at construction.
+  "python-dotenv>=1.0.0",
+  # The HTTP client of every OpenAI-compatible provider, and of the health check.
+  "aiohttp>=3.9.0",
+  # The one provider called through its SDK. A normal dependency, not an
+  # extra: every provider works as soon as this is installed.
+  "anthropic>=0.40.0",
+  # Not called: every OpenAI-compatible provider goes over aiohttp. But
+  # LLMService._add_provider registers one only if `import openai` succeeds,
+  # and skips it with a warning otherwise — so without it, no OpenAI-compatible
+  # provider is ever active. lisaba declared it; installed alone, this library
+  # must too. Dropping the check, and then this line, is a change of its own.
+  "openai>=1.0.0",
+]
+
+[project.optional-dependencies]
+test = [
+  "pytest>=7.3.0",
+  "pytest-asyncio>=0.21.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/kionowo/lisaba-llm"
+Documentation = "https://github.com/kionowo/lisaba-llm#readme"
+Changelog = "https://github.com/kionowo/lisaba-llm/blob/main/CHANGELOG.md"
+Issues = "https://github.com/kionowo/lisaba-llm/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"

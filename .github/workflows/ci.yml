@@ -1,0 +1,88 @@
+name: CI
+
+# Minutes: runs on demand - a manual run, [ci] in the commit message, or a pull
+# request labelled ci. The release workflow calls it before it builds anything.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    name: Tests • Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every version requires-python allows.
+        python: ['3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install the package and its test extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+
+      - name: Tests
+        run: python -m pytest -v
+
+  package:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || startsWith(github.ref, 'refs/tags/') || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ci]')) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'ci'))
+    name: Build, check and audit the distributions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: The version is one, in pyproject.toml and the package
+        run: python3 scripts/check_version.py
+
+      - name: Build
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+
+      - name: The metadata is well formed
+        run: twine check --strict dist/*
+
+      - name: One sdist and one wheel, this version, with the licence and the notice
+        run: python3 scripts/check_distributions.py dist
+
+      # What a user installs: the wheel's dependencies, resolved in an empty
+      # environment, audited for known vulnerabilities. The package itself is
+      # left out: before its first upload PyPI does not know it, and --strict
+      # would fail the release that uploads it.
+      - name: The dependencies a user installs have no known vulnerability
+        run: |
+          python -m venv "$RUNNER_TEMP/installed"
+          "$RUNNER_TEMP/installed/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/installed/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/installed/bin/python" -m pip freeze --exclude lisaba-llm > "$RUNNER_TEMP/dependencies.txt"
+          cat "$RUNNER_TEMP/dependencies.txt"
+          if [ -s "$RUNNER_TEMP/dependencies.txt" ]; then
+            python -m pip install pip-audit
+            pip-audit --strict -r "$RUNNER_TEMP/dependencies.txt"
+          else
+            echo "No dependency to audit."
+          fi
