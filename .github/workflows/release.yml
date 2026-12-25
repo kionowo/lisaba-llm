@@ -105,11 +105,14 @@ jobs:
             PY="$RUNNER_TEMP/wheel-env/bin/python"
           fi
           "$PY" -m pip install --upgrade pip
-          "$PY" -m pip install dist/*.whl
-          "$PY" -m pip install pytest
+          # The wheel with its test extra (pytest-asyncio where the tests are
+          # async), and below the pytest settings of pyproject.toml: plain
+          # pytest failed every async test of the installed package.
+          wheel=$(ls dist/*.whl)
+          "$PY" -m pip install "${wheel}[test]"
           cd "$RUNNER_TEMP"
           "$PY" -c "import lisaba_llm as m; print(m.__file__)"
-          "$PY" -m pytest "$GITHUB_WORKSPACE/tests" -v -p no:cacheprovider
+          "$PY" -m pytest "$GITHUB_WORKSPACE/tests" -c "$GITHUB_WORKSPACE/pyproject.toml" -v -p no:cacheprovider
 
   release:
     name: GitHub Release
