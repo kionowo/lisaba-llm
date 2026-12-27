@@ -67,7 +67,7 @@ jobs:
         run: twine check --strict dist/*
 
       - name: One sdist and one wheel, this version, with the licence and the notice
-        run: python3 scripts/check_distributions.py dist
+        run: python3 scripts/check_release_files.py dist
 
       # What a user installs: the wheel's dependencies, resolved in an empty
       # environment, audited for known vulnerabilities. The package itself is

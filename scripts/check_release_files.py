@@ -11,7 +11,7 @@ themselves, in the dry run as in the real one:
 * the licence and the notice in both, and the licence declared as an SPDX
   expression in the metadata.
 
-    python3 scripts/check_distributions.py dist
+    python3 scripts/check_release_files.py dist
 """
 
 from __future__ import annotations

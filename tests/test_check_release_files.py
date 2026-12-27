@@ -1,4 +1,4 @@
-"""scripts/check_distributions.py refuses what PyPI would make permanent.
+"""scripts/check_release_files.py refuses what PyPI would make permanent.
 
 A release that passes, and one planted case per check.
 """
@@ -15,7 +15,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from check_distributions import check  # noqa: E402
+from check_release_files import check  # noqa: E402
 
 NAME = "lisaba-llm"
 STEM = "lisaba_llm"

@@ -153,7 +153,7 @@ jobs:
           python -m pip install --upgrade pip twine
           twine check --strict dist/*
       - name: One sdist and one wheel, this version, with the licence and the notice
-        run: python3 scripts/check_distributions.py dist
+        run: python3 scripts/check_release_files.py dist
 
   # The upload. Only by hand, only with dry_run unticked, only on a tag.
   publish-pypi:
